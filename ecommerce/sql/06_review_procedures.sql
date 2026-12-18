@@ -131,3 +131,72 @@ BEGIN
     ORDER BY r.updated_at DESC;
 END;
 $$;
+
+CREATE OR REPLACE PROCEDURE create_comment(
+    p_review_id         INT,
+    p_member_id         INT,
+    p_comment_text      TEXT,
+    p_parent_comment_id INT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_review_author  INT;
+    v_parent_review  INT;
+    v_parent_author  INT;
+    v_parent_deleted BOOLEAN;
+BEGIN
+    -- Rule 1: the review must exist
+    SELECT member_id INTO v_review_author FROM review WHERE id = p_review_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- Rule 2: the member must exist
+    IF NOT EXISTS (SELECT 1 FROM member WHERE id = p_member_id) THEN
+        RAISE EXCEPTION 'Member not found.';
+    END IF;
+
+    -- Rule 3: the comment cannot be empty
+    IF p_comment_text IS NULL OR LENGTH(TRIM(p_comment_text)) = 0 THEN
+        RAISE EXCEPTION 'Comment cannot be empty.';
+    END IF;
+
+    IF p_parent_comment_id IS NULL THEN
+        -- TOP-LEVEL COMMENT
+        -- Rule 4: the review author cannot comment on their own review
+        IF v_review_author = p_member_id THEN
+            RAISE EXCEPTION 'You cannot comment on your own review, but you can reply to other members'' comments.';
+        END IF;
+    ELSE
+        -- REPLY
+        -- Rule 5: the comment being replied to must exist
+        SELECT review_id, member_id, is_deleted
+          INTO v_parent_review, v_parent_author, v_parent_deleted
+        FROM comment
+        WHERE id = p_parent_comment_id;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'The comment you are replying to does not exist.';
+        END IF;
+
+        -- Rule 6: a reply must be on the same review as its parent
+        IF v_parent_review <> p_review_id THEN
+            RAISE EXCEPTION 'A reply must be on the same review as the comment it replies to.';
+        END IF;
+
+        -- Rule 7: you cannot reply to a deleted comment
+        IF v_parent_deleted THEN
+            RAISE EXCEPTION 'You cannot reply to a deleted comment.';
+        END IF;
+
+        -- Rule 8: the review author can only reply to OTHER members' comments
+        IF v_review_author = p_member_id AND v_parent_author = p_member_id THEN
+            RAISE EXCEPTION 'You can only reply to comments made by other members.';
+        END IF;
+    END IF;
+
+    INSERT INTO comment (review_id, member_id, parent_comment_id, comment_text)
+    VALUES (p_review_id, p_member_id, p_parent_comment_id, TRIM(p_comment_text));
+END;
+$$;
