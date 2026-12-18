@@ -4,10 +4,16 @@ CREATE OR REPLACE PROCEDURE create_review(
     p_rating      INT,
     p_review_text TEXT
 )
+
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    -- Rule 1: the member must have a COMPLETED order that contains this product
+    -- Rule 1: rating must be 1 to 5
+    IF p_rating IS NULL OR p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be between 1 and 5.';
+    END IF;
+
+    -- Rule 2: the member must have a COMPLETED order that contains this product
     IF NOT EXISTS (
         SELECT 1
         FROM sale_order so
@@ -19,7 +25,54 @@ BEGIN
         RAISE EXCEPTION 'You can only review products from your completed orders.';
     END IF;
 
+    -- Rule 3: only one review per member per product
+    IF EXISTS (
+        SELECT 1 FROM review
+        WHERE member_id = p_member_id AND product_id = p_product_id
+    ) THEN
+        RAISE EXCEPTION 'You have already reviewed this product. Please update your existing review instead.';
+    END IF;
+
     INSERT INTO review (member_id, product_id, rating, review_text)
     VALUES (p_member_id, p_product_id, p_rating, p_review_text);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE update_review(
+    p_review_id   INT,
+    p_member_id   INT,
+    p_rating      INT,
+    p_review_text TEXT
+)
+
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id INT;
+BEGIN
+    -- Rule 1: the review must exist
+    SELECT member_id INTO v_owner_id
+    FROM review
+    WHERE id = p_review_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- Rule 2: only the author can update their own review
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only update your own reviews.';
+    END IF;
+
+    -- Rule 3: rating must be 1 to 5
+    IF p_rating IS NULL OR p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be between 1 and 5.';
+    END IF;
+
+    UPDATE review
+    SET rating      = p_rating,
+        review_text = p_review_text,
+        updated_at  = NOW()
+    WHERE id = p_review_id;
 END;
 $$;
