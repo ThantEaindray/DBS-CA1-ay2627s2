@@ -76,3 +76,58 @@ BEGIN
     WHERE id = p_review_id;
 END;
 $$;
+
+CREATE OR REPLACE PROCEDURE delete_review(
+    p_review_id INT,
+    p_member_id INT
+)
+
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id INT;
+BEGIN
+    -- Rule 1: the review must exist
+    SELECT member_id INTO v_owner_id
+    FROM review
+    WHERE id = p_review_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    -- Rule 2: only the author can delete their own review
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own reviews.';
+    END IF;
+
+    -- Its comments are removed automatically by ON DELETE CASCADE
+    DELETE FROM review WHERE id = p_review_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION get_reviews(p_member_id INT)
+RETURNS TABLE (
+    review_id    INT,
+    product_id   INT,
+    product_name VARCHAR,
+    rating       INT,
+    review_text  TEXT,
+    updated_at   TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- Rule: the member must exist
+    IF NOT EXISTS (SELECT 1 FROM member m WHERE m.id = p_member_id) THEN
+        RAISE EXCEPTION 'Member not found.';
+    END IF;
+
+    RETURN QUERY
+    SELECT r.id, r.product_id, p.name, r.rating, r.review_text, r.updated_at
+    FROM review r
+    JOIN product p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.updated_at DESC;
+END;
+$$;
