@@ -118,3 +118,57 @@ BEGIN
     END IF;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION get_comments(p_review_id INT)
+RETURNS TABLE (
+    comment_id        INT,
+    parent_comment_id INT,
+    member_id         INT,
+    username          VARCHAR,
+    comment_text      TEXT,
+    is_deleted        BOOLEAN,
+    created_at        TIMESTAMP,
+    depth             INT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- Rule: the review must exist
+    IF NOT EXISTS (SELECT 1 FROM review r WHERE r.id = p_review_id) THEN
+        RAISE EXCEPTION 'Review not found.';
+    END IF;
+
+    RETURN QUERY
+    WITH RECURSIVE thread AS (
+        -- Step 1 (start): the top-level comments of this review
+        SELECT c.id, c.parent_comment_id, c.member_id, c.comment_text,
+               c.is_deleted, c.created_at,
+               0 AS lvl,
+               ARRAY[c.id] AS path
+        FROM comment c
+        WHERE c.review_id = p_review_id
+          AND c.parent_comment_id IS NULL
+
+        UNION ALL
+
+        -- Step 2 (repeat): the replies to every comment found so far
+        SELECT ch.id, ch.parent_comment_id, ch.member_id, ch.comment_text,
+               ch.is_deleted, ch.created_at,
+               t.lvl + 1,
+               t.path || ch.id
+        FROM comment ch
+        JOIN thread t ON ch.parent_comment_id = t.id
+    )
+    SELECT t.id,
+           t.parent_comment_id,
+           t.member_id,
+           CASE WHEN t.is_deleted THEN NULL ELSE m.username END,
+           t.comment_text,
+           t.is_deleted,
+           t.created_at,
+           t.lvl
+    FROM thread t
+    JOIN member m ON m.id = t.member_id
+    ORDER BY t.path;
+END;
+$$;
