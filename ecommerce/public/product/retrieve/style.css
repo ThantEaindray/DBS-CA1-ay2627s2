@@ -319,3 +319,110 @@ body {
 
 .no-results-icon { font-size: 3rem; margin-bottom: 12px; }
 .no-results h3 { font-size: 1.1rem; margin-bottom: 6px; color: #555; }
+
+
+/* =============================================================
+   Product detail view: reviews and nested comments (added for CA1)
+   ============================================================= */
+.btn-view {
+  background: #fff;
+  color: #1b6ca8;
+  border: 1.5px solid #1b6ca8;
+  margin-bottom: 8px;
+}
+
+.btn-back {
+  background: none;
+  border: none;
+  color: #1b6ca8;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+
+.detail-header {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.detail-header h1 { color: #0f4c75; font-size: 1.6rem; margin: 10px 0 6px; }
+.detail-header p { color: #555; margin-bottom: 6px; }
+.detail-meta { font-size: 0.95rem; }
+.product-type-badge.static { position: static; display: inline-block; }
+
+.reviews-title { color: #0f4c75; margin-bottom: 14px; }
+
+.review-block {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.review-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.review-body { margin: 8px 0 14px; }
+.stars { color: #f5a623; letter-spacing: 2px; }
+.muted { color: #888; font-size: 0.8rem; }
+.empty-text { color: #888; font-size: 0.9rem; padding: 6px 0; }
+
+.comments { border-top: 1px solid #e8ecf0; padding-top: 12px; }
+.comments h4 { font-size: 0.9rem; color: #555; margin-bottom: 8px; }
+
+.comment {
+  border-left: 3px solid #d6e4f0;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: #f8fafc;
+  border-radius: 0 8px 8px 0;
+}
+.comment p { font-size: 0.9rem; margin: 4px 0; }
+.comment.deleted { color: #999; background: #f4f4f4; }
+.comment-head { display: flex; gap: 10px; align-items: center; font-size: 0.88rem; }
+
+.comment-actions { display: flex; gap: 12px; }
+.link-btn {
+  background: none;
+  border: none;
+  color: #1b6ca8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.link-btn.danger { color: #c0392b; }
+
+.comment-form { display: flex; gap: 8px; margin-top: 10px; align-items: flex-start; }
+.comment-form.hidden { display: none; }
+.comment-form textarea {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.btn-small {
+  padding: 8px 14px;
+  background: #1b6ca8;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.author-note {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: #666;
+  background: #fff8e6;
+  border: 1px solid #f5dfa6;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
